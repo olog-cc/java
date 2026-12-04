@@ -39,6 +39,7 @@ public final class VectorTest {
         illegalTransitionIsReported(data);
         selfTransitionIsLegal(data);
         danglingLinkIsReported(data);
+        anEmptyOntologyIsCasual();
 
         if (failures > 0) {
             System.out.println(failures + " check(s) failed");
@@ -162,6 +163,18 @@ public final class VectorTest {
         check("one anomaly", 1, result.anomalies().size());
         check("kind", Anomaly.DANGLING_LINK, result.anomalies().get(0).kind());
         check("target", "ghost", result.anomalies().get(0).target());
+    }
+
+    private static void anEmptyOntologyIsCasual() throws Exception {
+        Path dir = Files.createTempDirectory("olog-java");
+        // no ontology.tsv at all — and the log file does not exist yet
+        Olog log = Olog.open(dir);
+        log.emit("Request", "a", "queued");
+        log.emit("Request", "a", "running");
+
+        ReplayResult result = log.replay();
+        check("no anomalies", List.of(), result.anomalies());
+        check("state", "running", result.states().get("Request").get("a").state());
     }
 
     /* ── helpers ─────────────────────────────────────────────────────── */
